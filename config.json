@@ -1,0 +1,13 @@
+{
+    "hosts": {
+        "production": {
+            "httpPort": 80,
+            "httpsPort": 443
+        },
+        "development": {
+            "httpPort": 3000,
+            "httpsPort": 3030
+        }
+    },
+    "socketio": false
+}
