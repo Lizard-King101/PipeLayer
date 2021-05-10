@@ -44,25 +44,12 @@ export class Main {
         this.get = new GET(this.app);
         this.post = new POST(this.app);
         
-        this.app.get("*", (req, res) => {
-            this.get?.proccess(req, res);
-        })
-        
-        this.app.post('*', (req, res) => {
-            this.post?.proccess(req, res);
-        })
-        
         this.httpServer = http.createServer(this.app);
         this.httpsServer = https.createServer({
             
         }, this.app);
         
-        console.log('MAIN ROOT: ', global.config);
         this.serverListen();
-    }
-
-    async initializeServer() {
-
     }
 
     async serverListen() {

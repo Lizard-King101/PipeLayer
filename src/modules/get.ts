@@ -2,7 +2,9 @@ import { Express, Request, Response } from 'express';
 
 export class GET {
     constructor(private app: Express) {
-
+        this.app.get("*", (req, res) => {
+            this.proccess(req, res);
+        })
     }
 
     proccess(req: Request, res: Response) {
@@ -26,6 +28,8 @@ export class GET {
             var protocol = req.protocol;
             // load clinet details
     
+            res.send('ok');
+
             console.log({
                 urlArr,
                 GET,
