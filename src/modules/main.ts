@@ -13,6 +13,8 @@ import https from 'https';
 import { Server } from 'node:http';
 import { GET } from './get';
 import { POST } from './post';
+import { priceCalc } from './ALA-price-calc';
+var cron = require('node-cron');
 
 export class Main {
     httpServer: Server | null = null;
@@ -50,6 +52,14 @@ export class Main {
         }, this.app);
         
         this.serverListen();
+
+        let price = new priceCalc();
+
+        cron.schedule('*/1 * * * *', () => {
+            price.updateBalance();
+            console.log('Cron Ran');
+        });
+        price.updateBalance();
     }
 
     async serverListen() {

@@ -3,6 +3,12 @@ export interface Config {
         production: HostConfig,
         development: HostConfig
     },
+    database: {
+        host: string,
+        database: string,
+        user: string,
+        password: string
+    }
     socketio: boolean
 }
 

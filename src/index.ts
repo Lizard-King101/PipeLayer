@@ -34,7 +34,11 @@ process.argv.slice(2).forEach((arg)=> {
 global.paths = {
     root: path.join(__dirname, '../')
 }
+global.paths.cache = path.join(global.paths.root, 'cache');
 global.config = require(path.join(global.paths.root, 'config.json'));
+
+console.log(global.config);
+
 
 const main = new Main(
     app
