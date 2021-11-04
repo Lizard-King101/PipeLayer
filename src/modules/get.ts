@@ -20,14 +20,7 @@ export class GET {
             // split url into array eg: domain.com/account/settings -> ["account", "settings"] 
             var urlArr = req.originalUrl.split('?')[0].replace(/^\/+|\/+$/g, '').split('/');
             // parse get peramiters
-            var GET: any = false;
-            if(req.originalUrl.split('?').length > 1){
-                GET = {};
-                req.originalUrl.split('?')[1].split('&').forEach((keyVal)=>{
-                    let splitKey: any = keyVal.split('=');
-                    GET[splitKey[0]] = !isNaN(splitKey[1]) ? Number(splitKey[1]) : decodeURI(splitKey[1]);
-                });
-            }
+            var GET: any = req.query;
     
             // http or https
             var protocol = req.protocol;
@@ -41,59 +34,8 @@ export class GET {
                 protocol
             })
 
-            switch(urlArr[0]) {
-                case 'exchange': 
-                    if(GET.symbol) {
+            
 
-                        let date = new Date();
-                        let milli = date.getTime();
-                        let hour = (date.getTime() - Math.floor(date.getTime() % 3600000));
-
-                        let interval = GET.interval ? GET.interval : '1';
-                        let filename = hour + "_" + GET.symbol + "_" + interval + ".json"
-                        console.log(filename)
-
-                        
-                        const path = global.paths.cache + "/" + filename         
-
-                        if (fs.existsSync(path) && !GET.force) {
-                            fs.readFile(path, 'utf8' , (err: any, data: string) => {
-                            if (err) {
-                                console.error(err)
-                                return
-                            }
-                              res.send(JSON.parse(data))
-                            })
-                        } else {
-                            let exchange: any = await this.db.getRow(`SELECT * FROM exchanges WHERE symbol = "${GET.symbol}"`);
-                            console.log(exchange);
-                            
-                            if(exchange) {
-                                let result = await this.db.query(`SELECT * FROM ${exchange.table_name} t WHERE t.interval LIKE "%${interval}%"`);
-                                fs.writeFile(path, JSON.stringify(result), (err) => {
-                                    console.log(err);
-                                    
-                                })
-
-                                console.log(result);
-                                
-                                res.send(result);
-
-
-                            } else {
-                                res.send('no data')
-                            }
-                        }
-
-                        let endMilli = new Date().getTime();
-                        console.log('Miliseconds: ', endMilli - milli);
-                        
-                    }
-                    break;
-                default:
-                    console.log('Un');
-                    
-            }
         }
     }
 }
