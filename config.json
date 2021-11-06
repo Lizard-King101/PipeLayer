@@ -1,19 +1,17 @@
 {
-    "hosts": {
-        "production": {
-            "httpPort": 80,
-            "httpsPort": 443
-        },
-        "development": {
-            "httpPort": 3000,
-            "httpsPort": 3030
-        }
-    },
+    "port": 3000,
+    "type": "mother",
+    "parent": "http://localhost:3000",
+    "child_name": "orion",
     "database": {
         "host": "172.105.148.20",
         "database": "alacrity_price_history",
         "user": "alacrity_devin",
         "password": "Devin2021!@"
     },
+    "API_ENDPOINT": "https://hyperwire.siliconswamp.info",
+    "AIRWIRE_ACTIVE_PUBLIC" : "EOS7wCXmfVuQdZkx4JHbcfc16RLKrHi2ELqUtkje73bVg98N8Yavi",
+    "AIRWIRE_ACTIVE_PRIVATE" : "5Kdt2gigGFoGiuRnth5qk5YQFiSQhZJNfgitZSe2KKzp1qZ27tn",
+    "AES_KEY" : "airwire-encrypt",
     "socketio": false
 }

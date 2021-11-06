@@ -1,21 +1,13 @@
 export interface Config {
-    hosts: {
-        production: HostConfig,
-        development: HostConfig
-    },
-    database: {
-        host: string,
-        database: string,
-        user: string,
-        password: string
-    }
-    socketio: boolean
-}
-
-export interface HostConfig {
-    httpPort: number;
-    httpsPort: number;
-    database?: DatabaseConfig,
+    port: number,
+    type: 'mother' | 'child',
+    parent?: string;
+    child_name?: string;
+    database: DatabaseConfig;
+    API_ENDPOINT: string;
+    AIRWIRE_ACTIVE_PUBLIC : string;
+    AIRWIRE_ACTIVE_PRIVATE : string;
+    AES_KEY : string;
 }
 
 export interface DatabaseConfig {

@@ -13,7 +13,7 @@ declare global {
     namespace NodeJS {
         interface Global {
             paths: {
-                [key:string]: string;
+                [key: string]: string;
             },
             config: Config
         }
@@ -21,14 +21,14 @@ declare global {
 }
 
 var args: any = false;
-process.argv.slice(2).forEach((arg)=> {
-  args = {};
-  let split = arg.split('=');
-  if(split.length > 1){
-    args[split[0]] = split[1];
-  } else {
-    args[arg] = true;
-  }
+process.argv.slice(2).forEach((arg) => {
+    args = {};
+    let split = arg.split('=');
+    if (split.length > 1) {
+        args[split[0]] = split[1];
+    } else {
+        args[arg] = true;
+    }
 });
 
 global.paths = {

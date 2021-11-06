@@ -1,37 +1,51 @@
-import { Express } from 'express';
-import express from 'express';
-import session from 'express-session';
+import fs from 'fs-extra';
+import path from 'path';
+import express, { Express } from 'express';
+import axios from 'axios';
+import http, { Server } from 'http';
 import Cors from 'cors';
 import framegaurd from 'frameguard';
-
-import http from 'http';
-import https from 'https';
-
+import session from 'express-session';
 /*
     Type Definitions
 */
-import { Server } from 'node:http';
-import { GET } from './get';
-import { POST } from './post';
+import { Get } from "./get";
+import { Post } from "./post";
+import { Arguments } from './arguments';
+import { Collection } from './collection/collection';
+import { SocketModule } from './socket';
+import { myIPFS } from './ipfs';
 
-var cron = require('node-cron');
+declare global {
+    namespace NodeJS {
+        interface Global {
+            args: Arguments;
+            collection?: Collection;
+            socket?: SocketModule;
+            myIpfs: myIPFS;
+        }
+    }
+}
 
 export class Main {
-    httpServer: Server | null = null;
-    httpsServer: Server | null = null;
-
-    get: GET | null = null;
-    post: POST | null = null;
+    httpServer: Server;
+    get: Get;
+    post: Post;
 
     constructor(
         private app: Express
     ) {
+        global.args = new Arguments();
+        global.myIpfs = new myIPFS();
         
+        console.log(global.args);
         this.app.set('trust proxy', 1);
         this.app.use(framegaurd());
         this.app.use(express.urlencoded({extended: false}));
         this.app.use(express.json());
-        this.app.use(Cors());
+        this.app.use(Cors({
+            origin: "*"
+        }));        
         this.app.use(session({
             secret: 'some secret change later',
             resave: true,
@@ -42,29 +56,48 @@ export class Main {
                 sameSite: true
             }
         }));
-        
-        this.get = new GET(this.app);
-        this.post = new POST(this.app);
-        
+
         this.httpServer = http.createServer(this.app);
-        this.httpsServer = https.createServer({
-            
-        }, this.app);
+        this.get = new Get(this.app);
+        this.post = new Post(this.app);
         
-        this.serverListen();
+        // this.loadCollection().then((collection) => {
+        //     // global.collection = collection;
+        //     this.processArgs();
+        // }).catch((err) => {
+        //     console.log('ERROR', err);
+        // });
 
-        cron.schedule('*/1 * * * *', () => {
-            console.log('Cron Ran');
-        });
+        let socket = global.socket = new SocketModule(this.httpServer);
+        if(global.config.type == 'mother') {
+            socket.on('idle-workers', () => {
+                let collection = new Collection();
+                collection.loadCollection('monumintal').then((coll) => {
+                    let nfts: number[] = [];
+                    for(let i = 0; i < 10; i++) {
+                        let NFT = coll.pullNFT();
+                        if(NFT) {
+                            nfts.push(NFT.index);
+                        }
+                    }
+                    global.socket?.submitRenderRequest({
+                        index: nfts,
+                        collection: coll.name,
+                        hash: ''
+                    })
+                })
+            })
+        }
+
+        let port = global.config.port;
+        this.httpServer.listen(port, () => {
+            console.log('[MAIN] Server listening on port:', port);
+        })
     }
 
-    async serverListen() {
-        this.httpServer?.listen(3000, () => {
-            console.log('HTTP listening on port: '+3000);
-        })
+    processArgs() {
 
-        this.httpsServer?.listen(3030, () => {
-            console.log('HTTPS listening on port: '+3030);
-        })
     }
+
+    
 }

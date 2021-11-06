@@ -1,7 +1,7 @@
 const mysql = require('mysql');
 console.log(global.config);
 
-export class DataBase {
+export class Database {
     connected = false;
     con: any;
     constructor() {

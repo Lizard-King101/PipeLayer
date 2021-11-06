@@ -27,6 +27,7 @@
 ehthumbs.db
 Thumbs.db
 
+
 # Build Files #
 ###############
 build/**
@@ -36,3 +37,5 @@ build/**
 ################
 
 node_modules/**
+_saved_collections/**
+_collections/**
