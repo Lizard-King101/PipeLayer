@@ -121,30 +121,31 @@ export class SocketModule extends EventEmitter{
                     }
                 });
 
-                socket.on('render-confirmed', (job: string) => {
+                socket.on('render-confirmed', (job: Job) => {
                     // console.log('CONFIRMED');
                     
-                    let [collection_name, index_string] = job.split('-');
+                    if(job) {
+                        let {collection, index} = job
                     // console.log(job, collection_name, index_string);
                     
-                    if(collection_name != undefined && index_string != undefined) {
-                        let index = parseInt(index_string);
-                        let child_name = this.id_names[socket.id];
-                        this.children[child_name].status = 'rendering';
-                        console.log('CONFIRMED', job, this.render_requests[collection_name], this.rendering_pending, this.rendering, this.children[child_name]);
+                        if(collection != undefined && index != undefined) {
+                            let child_name = this.id_names[socket.id];
+                            this.children[child_name].status = 'rendering';
+                            console.log('CONFIRMED', job, this.render_requests[collection], this.rendering_pending, this.rendering, this.children[child_name]);
+                        }
                     }
                 });
 
-                socket.on('render-started', (job: string) => {
+                socket.on('render-started', (job: Job) => {
                     // console.log('STARTED');
-                    
-                    let [collection_name, index_string] = job.split('-');
-                    // console.log(job, collection_name, index_string);
-                    if(collection_name != undefined && index_string != undefined) {
-                        let index = parseInt(index_string);
-                        let request = this.render_requests[collection_name];
+                    if(job) {
+                        let {collection, index} = job
+
+                        // console.log(job, collection_name, index_string);
+                        let request = this.render_requests[collection];
                         let child_name = this.id_names[socket.id];
-                        console.log('STARTED', job, this.render_requests[collection_name], this.rendering_pending, this.rendering, this.children[child_name]);
+                        console.log('STARTED', job, this.render_requests[collection], this.rendering_pending, this.rendering, this.children[child_name]);
+                    
                     }
                 })
 
@@ -154,19 +155,21 @@ export class SocketModule extends EventEmitter{
                     console.log(`Status: ${child_name}, ${collection_name}, ${index_string}, ${status.status}`);
                 })
 
-                socket.on('render-complete', (job: string) => {
+                socket.on('render-complete', (job: Job) => {
                     console.log('COMPLETE', job);
-                    let [collection_name, index_string] = job.split('-');
-                    let index = parseInt(index_string);
-                    let child_name = this.id_names[socket.id];
-                    if(child_name) {
-                        if(this.render_requests[collection_name].pending!.includes(index) && !this.render_requests[collection_name].complete!.includes(index)) {
-                            this.render_requests[collection_name].pending!.splice(this.render_requests[collection_name].pending!.indexOf(index), 1);
-                            this.render_requests[collection_name].complete!.push(index);
+                    
+                    if(job) {
+                        let {collection, index} = job
+                        let child_name = this.id_names[socket.id];
+                        if(child_name) {
+                            if(this.render_requests[collection].pending!.includes(index) && !this.render_requests[collection].complete!.includes(index)) {
+                                this.render_requests[collection].pending!.splice(this.render_requests[collection].pending!.indexOf(index), 1);
+                                this.render_requests[collection].complete!.push(index);
+                            }
+                            this.children[child_name].status = 'idle';
+                            this.emit('socket-idle-workers');
+                            console.log('COMPLETE', job, this.render_requests[collection], this.rendering_pending, this.rendering, this.children[child_name]);
                         }
-                        this.children[child_name].status = 'idle';
-                        this.emit('socket-idle-workers');
-                        console.log('COMPLETE', job, this.render_requests[collection_name], this.rendering_pending, this.rendering, this.children[child_name]);
                     }
                 })
 
@@ -206,7 +209,10 @@ export class SocketModule extends EventEmitter{
             
             io.on('request-render', async (request: RenderCommand) => {
                 let collection = new Collection();
-                let job = `${request.collection}-${request.index}`;
+                let job: Job = {
+                    collection: request.collection, 
+                    index: request.index
+                };
                 console.log('Got Render Job', request);
                 
                 io.emit('render-confirmed', job);
@@ -286,4 +292,9 @@ interface RenderCommand {
 export interface RenderStatus {
     job: string;
     status: string;
+}
+
+interface Job {
+    collection: string;
+    index: number;
 }

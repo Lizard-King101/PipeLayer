@@ -1,7 +1,7 @@
 {
     "port": 3000,
-    "type": "mother",
-    "parent": "http://localhost:3000",
+    "type": "child",
+    "parent": "http://192.168.50.103:3000",
     "child_name": "orion",
     "database": {
         "host": "172.105.148.20",

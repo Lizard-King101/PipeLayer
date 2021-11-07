@@ -1,6 +1,6 @@
 {
-  "name": "APIBoilerPlate",
-  "version": "1.0.0",
+  "name": "PipeLayer",
+  "version": "1.1.0",
   "description": "",
   "main": "build/index.js",
   "scripts": {
