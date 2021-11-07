@@ -69,11 +69,15 @@ export class SocketModule extends EventEmitter{
                                 request.index = <number>collection.index.shift();
                                 request.number = collection.pending!.length + collection.complete!.length; + 1;
                                 collection.pending!.push(request.index);
+                                (<SocketServer>this.io).to(worker_id).emit('request-render', request);
+                                idle_workers[0].status = 'pending';
+                            } else {
+                                console.log('No more jobs for this collecion');
+                                
                             }
                             // this.rendering_pending.push(request.index);
                             
-                            (<SocketServer>this.io).to(worker_id).emit('request-render', request);
-                            idle_workers[0].status = 'pending';
+                            
                         } else {
                             console.log('Error fonding idle worker');                            
                         }
@@ -169,6 +173,9 @@ export class SocketModule extends EventEmitter{
                             this.children[child_name].status = 'idle';
                             this.emit('socket-idle-workers');
                             console.log('COMPLETE', job, this.render_requests[collection], this.rendering_pending, this.rendering, this.children[child_name]);
+                            fs.writeJSON(path.join(global.paths.root, 'job.json'), this.render_requests[collection]).catch((err) => {
+                                console.log('Error saving job');
+                            })
                         }
                     }
                 })
