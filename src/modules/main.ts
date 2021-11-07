@@ -85,7 +85,7 @@ export class Main {
                     }).catch((err) => {
                         collection.loadCollection('monumintal').then((coll) => {
                             let nfts: number[] = [];
-                            for(let i = 0; i < 10; i++) {
+                            for(let i = 0; i < 1600; i++) {
                                 let NFT = coll.pullNFT();
                                 if(NFT) {
                                     nfts.push(NFT.index);
