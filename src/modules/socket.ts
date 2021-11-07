@@ -280,7 +280,7 @@ interface Child {
     status: 'idle' | 'pending' | 'rendering';
 }
 
-interface RenderRequest {
+export interface RenderRequest {
     collection: string;
     hash: string;
     index: number[];

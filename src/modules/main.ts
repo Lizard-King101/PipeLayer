@@ -13,7 +13,7 @@ import { Get } from "./get";
 import { Post } from "./post";
 import { Arguments } from './arguments';
 import { Collection } from './collection/collection';
-import { SocketModule } from './socket';
+import { RenderRequest, SocketModule } from './socket';
 import { myIPFS } from './ipfs';
 
 declare global {
@@ -72,18 +72,27 @@ export class Main {
         if(global.config.type == 'mother') {
             socket.on('idle-workers', () => {
                 let collection = new Collection();
-                collection.loadCollection('monumintal').then((coll) => {
-                    let nfts: number[] = [];
-                    for(let i = 0; i < 10; i++) {
-                        let NFT = coll.pullNFT();
-                        if(NFT) {
-                            nfts.push(NFT.index);
-                        }
+                fs.readJSON(path.join(global.paths.root, 'job.josn')).then((job: RenderRequest) => {
+                    if(job.pending && job.pending.length) {
+                        job.index = job.index.concat(job.pending);
                     }
-                    global.socket?.submitRenderRequest({
-                        index: nfts,
-                        collection: coll.name,
-                        hash: ''
+                    collection.loadCollection(job.collection).then((coll) => {
+                        global.socket?.submitRenderRequest(job);
+                    })
+                }).catch((err) => {
+                    collection.loadCollection('monumintal').then((coll) => {
+                        let nfts: number[] = [];
+                        for(let i = 0; i < 10; i++) {
+                            let NFT = coll.pullNFT();
+                            if(NFT) {
+                                nfts.push(NFT.index);
+                            }
+                        }
+                        global.socket?.submitRenderRequest({
+                            index: nfts,
+                            collection: coll.name,
+                            hash: ''
+                        })
                     })
                 })
             })
