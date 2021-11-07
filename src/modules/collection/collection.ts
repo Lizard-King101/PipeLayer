@@ -408,8 +408,12 @@ export class Collection extends EventEmitter {
     
                 render.on('close', (code) => {
                     console.log(`Render closed with code ${code}`);
-                    console.log('Rendering Complete');
-                    resolve(true);
+                    if(code != 0) {
+                        reject();
+                    } else {
+                        console.log('Rendering Complete');
+                        resolve(true);
+                    }
                 });
             }
         })

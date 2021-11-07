@@ -130,13 +130,13 @@ export class SocketModule extends EventEmitter{
                     
                     if(job) {
                         let {collection, index} = job
-                    // console.log(job, collection_name, index_string);
-                    
-                        if(collection != undefined && index != undefined) {
-                            let child_name = this.id_names[socket.id];
-                            this.children[child_name].status = 'rendering';
-                            console.log('CONFIRMED', job, this.render_requests[collection], this.rendering_pending, this.rendering, this.children[child_name]);
-                        }
+                        // console.log(job, collection_name, index_string);
+                        
+                        let child_name = this.id_names[socket.id];
+                        this.children[child_name].status = 'rendering';
+                        this.children[child_name].current_job = job;
+                        console.log('CONFIRMED', job, this.render_requests[collection], this.rendering_pending, this.rendering, this.children[child_name]);
+                        
                     }
                 });
 
@@ -180,21 +180,22 @@ export class SocketModule extends EventEmitter{
                     }
                 })
 
-                socket.on('render-error', (data: {job: Job; error: any}) => {
+                socket.on('render-error', (data: RenderError) => {
+                    let child_name = this.id_names[socket.id];
+                    let child = this.children[child_name];
                     let {job, error} = data;
                     console.log('Error', job, error);
                     if(job) {
                         let {collection, index} = job;
                         let request = this.render_requests[collection];
-                        if(Array.isArray(request.index)) {
-                            request.index.push(index);
-                        } else {
-                            request.index = [index].concat([request.index]);
+                        if(child.current_job && request.pending!.includes(child.current_job.index)) {
+                            request.index.push(child.current_job.index);
+                            delete child.current_job;
                         }
-                        let child_name = this.id_names[socket.id];
-                        this.children[child_name].status = 'idle';
-                        this.emit('socket-idle-workers');
                     }
+
+                    child.status = 'idle';
+                    this.emit('socket-idle-workers');
                 })
             })
         }
@@ -236,17 +237,28 @@ export class SocketModule extends EventEmitter{
 
                                 io.emit('render-complete', job);
                             }).catch((err) => {
-                                io.emit('render-error', job, err)
+                                io.emit('render-error', {
+                                    job,
+                                    error: err
+                                })
                             })
                         }).catch((err) => {
-                            io.emit('render-error', job, err)
+                            console.log('CHILD ERROR', job, err);
+                            
+                            io.emit('render-error', {
+                                job,
+                                error: err
+                            })
                         })
                     } else {
                         io.emit('render-error', job, 'Error loading NFT')
                     }
                     console.log('Collection loaded', request);
                 }).catch((err) => {
-                    io.emit('render-error', job, err);
+                    io.emit('render-error', {
+                        job,
+                        error: err
+                    });
                 })
             })
         }
@@ -276,7 +288,7 @@ export class SocketModule extends EventEmitter{
 
 interface Child {
     id: string;
-    current_job?: string;
+    current_job?: Job;
     status: 'idle' | 'pending' | 'rendering';
 }
 
@@ -303,4 +315,9 @@ export interface RenderStatus {
 interface Job {
     collection: string;
     index: number;
+}
+
+interface RenderError {
+    job: Job; 
+    error: any
 }

@@ -78,6 +78,7 @@ export class Main {
                     fs.readJSON(path.join(global.paths.root, 'job.josn')).then((job: RenderRequest) => {
                         if(job.pending && job.pending.length) {
                             job.index = job.index.concat(job.pending);
+                            job.pending = [];
                         }
                         collection.loadCollection(job.collection).then((coll) => {
                             global.socket?.submitRenderRequest(job);
