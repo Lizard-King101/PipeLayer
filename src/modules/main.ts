@@ -32,6 +32,8 @@ export class Main {
     get: Get;
     post: Post;
 
+    collection?: Collection;
+
     constructor(
         private app: Express
     ) {
@@ -71,30 +73,34 @@ export class Main {
         let socket = global.socket = new SocketModule(this.httpServer);
         if(global.config.type == 'mother') {
             socket.on('idle-workers', () => {
-                let collection = new Collection();
-                fs.readJSON(path.join(global.paths.root, 'job.josn')).then((job: RenderRequest) => {
-                    if(job.pending && job.pending.length) {
-                        job.index = job.index.concat(job.pending);
-                    }
-                    collection.loadCollection(job.collection).then((coll) => {
-                        global.socket?.submitRenderRequest(job);
-                    })
-                }).catch((err) => {
-                    collection.loadCollection('monumintal').then((coll) => {
-                        let nfts: number[] = [];
-                        for(let i = 0; i < 10; i++) {
-                            let NFT = coll.pullNFT();
-                            if(NFT) {
-                                nfts.push(NFT.index);
-                            }
+                if(!this.collection) {
+                    let collection = this.collection = new Collection();
+                    fs.readJSON(path.join(global.paths.root, 'job.josn')).then((job: RenderRequest) => {
+                        if(job.pending && job.pending.length) {
+                            job.index = job.index.concat(job.pending);
                         }
-                        global.socket?.submitRenderRequest({
-                            index: nfts,
-                            collection: coll.name,
-                            hash: ''
+                        collection.loadCollection(job.collection).then((coll) => {
+                            global.socket?.submitRenderRequest(job);
+                        })
+                    }).catch((err) => {
+                        collection.loadCollection('monumintal').then((coll) => {
+                            let nfts: number[] = [];
+                            for(let i = 0; i < 10; i++) {
+                                let NFT = coll.pullNFT();
+                                if(NFT) {
+                                    nfts.push(NFT.index);
+                                }
+                            }
+                            global.socket?.submitRenderRequest({
+                                index: nfts,
+                                collection: coll.name,
+                                hash: ''
+                            })
                         })
                     })
-                })
+                } else {
+                    global.socket?.emit('socket-idle-workers');
+                }
             })
         }
 
