@@ -173,13 +173,12 @@ export class SocketModule extends EventEmitter{
                     }
                 })
 
-                socket.on('render-error', (data: {job: string; error: any}) => {
+                socket.on('render-error', (data: {job: Job; error: any}) => {
                     let {job, error} = data;
                     console.log('Error', job, error);
-                    let [collection_name, index_string] = job.split('-');
-                    if(collection_name != undefined && index_string != undefined) {
-                        let index = parseInt(index_string);
-                        let request = this.render_requests[collection_name];
+                    if(job) {
+                        let {collection, index} = job;
+                        let request = this.render_requests[collection];
                         if(Array.isArray(request.index)) {
                             request.index.push(index);
                         } else {
