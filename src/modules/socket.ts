@@ -117,7 +117,15 @@ export class SocketModule extends EventEmitter{
                 socket.on('disconnect', () => {
                     if(this.id_names[socket.id]) {
                         let name = this.id_names[socket.id];
+                        let child = this.children[name];
                         console.log(`${name} Disconnected`);
+                        if(child.current_job) {
+                            let request = this.render_requests[child.current_job.collection];
+                            if(request && request.pending!.includes(child.current_job.index)) {
+                                request.index.push()
+                            }
+                        }
+
                         delete this.id_names[socket.id];
                         delete this.children[name];
                     } else {

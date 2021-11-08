@@ -72,6 +72,12 @@ export class Main {
 
         let socket = global.socket = new SocketModule(this.httpServer);
         if(global.config.type == 'mother') {
+            // new Collection().loadCollection('monumintal').then((coll) => {
+            //     let nfts = coll.pullNFTS(1600).map(n => n.index);
+            //     console.log(nfts);
+                
+            // })
+
             socket.on('idle-workers', () => {
                 if(!this.collection) {
                     let collection = this.collection = new Collection();
@@ -85,13 +91,7 @@ export class Main {
                         })
                     }).catch((err) => {
                         collection.loadCollection('monumintal').then((coll) => {
-                            let nfts: number[] = [];
-                            for(let i = 0; i < 1600; i++) {
-                                let NFT = coll.pullNFT();
-                                if(NFT) {
-                                    nfts.push(NFT.index);
-                                }
-                            }
+                            let nfts: number[] = coll.pullNFTS(1600).map(n => n.index);
                             global.socket?.submitRenderRequest({
                                 index: nfts,
                                 collection: coll.name,

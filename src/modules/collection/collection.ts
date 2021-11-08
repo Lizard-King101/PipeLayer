@@ -23,6 +23,9 @@ export class Collection extends EventEmitter {
     collection_directory: string = path.join(global.paths.root);
     render_directory: string = path.join(global.paths.root, 'render');
 
+    minted_indexes: number[] = [];
+    pulled_indexes: number[] = [];
+
     attribute_map: { [key:string]: RenderNFT } = {};
     index_map: { [key:number]: string } = {};
 
@@ -61,6 +64,13 @@ export class Collection extends EventEmitter {
                 }
                 console.log("Counld not laod collection.json");
             });
+
+            let minted = await fs.readJSON(path.join(collection_directory, collection, 'minted_indexes.json')).catch((err) => {
+                console.log('No Minted');
+            });
+            if(minted && Array.isArray(minted)) {
+                this.minted_indexes = minted;
+            }
 
             if(!coll && global.config.type == 'child' && global.config.parent != undefined) {
                 let response = await axios.get<CollectionOptions>(`${global.config.parent}/collection/${collection}/collection.json`).catch((err) => {
@@ -754,6 +764,20 @@ export class Collection extends EventEmitter {
                 nft_index++;
             }
         }
+    }
+
+    pullNFTS(amount: number) {
+        // let stack = 0;
+        // let max_stack = 20;
+        let nfts: RenderNFT[] = [];
+        for(let i = 0; i < amount; i++) {
+            let nft = this.pullNFT();
+            if(nft && !this.pulled_indexes.includes(nft.index) && !this.minted_indexes.includes(nft.index)) {
+                this.pulled_indexes.push(nft.index);
+                nfts.push(nft);
+            }
+        }
+        return nfts;
     }
 
     pullNFT() {
