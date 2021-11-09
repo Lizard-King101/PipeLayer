@@ -232,7 +232,7 @@ export class SocketModule extends EventEmitter{
                 
                 io.emit('render-confirmed', job);
                 collection.loadCollection(request.collection).then((coll) => {
-                    let index = Array.isArray(request.index) ? request.index[0] : request.index;
+                    let index = request.index;
                     let NFT = coll.getNFT(index);
                     console.log(NFT);
                     if(NFT) {
@@ -241,15 +241,15 @@ export class SocketModule extends EventEmitter{
                             io.emit('render-status', status);
                         })
                         coll.renderNFT(NFT).then((nft) => {
-                            coll.mintNFT(nft, request.number).then(() => {
+                            io.emit('render-complete', job);
+                            // coll.mintNFT(nft, request.number).then(() => {
 
-                                io.emit('render-complete', job);
-                            }).catch((err) => {
-                                io.emit('render-error', {
-                                    job,
-                                    error: err
-                                })
-                            })
+                            // }).catch((err) => {
+                            //     io.emit('render-error', {
+                            //         job,
+                            //         error: err
+                            //     })
+                            // })
                         }).catch((err) => {
                             console.log('CHILD ERROR', job, err);
                             

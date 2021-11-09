@@ -24,6 +24,7 @@ export class Collection extends EventEmitter {
     render_directory: string = path.join(global.paths.root, 'render');
 
     minted_indexes: number[] = [];
+    rendered_indexes: number[] = [];
     pulled_indexes: number[] = [];
 
     attribute_map: { [key:string]: RenderNFT } = {};
@@ -70,6 +71,20 @@ export class Collection extends EventEmitter {
             });
             if(minted && Array.isArray(minted)) {
                 this.minted_indexes = minted;
+            }
+
+            let rendered = await fs.readJSON(path.join(collection_directory, collection, 'rendered_indexes.json')).catch((err) => {
+                console.log('No Rendered');
+            });
+            if(rendered && Array.isArray(rendered)) {
+                this.rendered_indexes = rendered;
+            }
+
+            let pulled = await fs.readJSON(path.join(collection_directory, collection, 'pulled_indexes.json')).catch((err) => {
+                console.log('No Rendered');
+            });
+            if(pulled && Array.isArray(pulled)) {
+                this.pulled_indexes = pulled;
             }
 
             if(!coll && global.config.type == 'child' && global.config.parent != undefined) {
@@ -332,6 +347,10 @@ export class Collection extends EventEmitter {
                 reject();
                 return;
             }
+            this.emit('status', {
+                job: job,
+                status: 'Transpile Complete'
+            } as RenderStatus)
 
             let end = new Date().getTime();
             console.log(`Rendering Took ${this.msToTime(end - start)} long`);
@@ -525,156 +544,140 @@ export class Collection extends EventEmitter {
         })
     }
 
-    mintNFT(nft: RenderNFT, number: number) {
-        return new Promise(async (resolve, reject) => {
-            let user = 'tobenwigwe';
-            let collection_name = this.name;
-            let schema_name = this.name;
-            let output_directory = path.join(this.collection_directory, 'output', nft.index.toString());
+    // mintNFT(nft: RenderNFT, number: number) {
+    //     return new Promise(async (resolve, reject) => {
+    //         let user = 'tobenwigwe';
+    //         let collection_name = this.name;
+    //         let schema_name = this.name;
+    //         let output_directory = path.join(this.collection_directory, 'output', nft.index.toString());
 
-            let renders = path.join(global.paths.root, 'output')
+    //         let token_name = `Monumintal #${number}`;
+    //         console.log(token_name);
             
-            let token_name = `Monumintal #${number}`;
-            console.log(token_name);
-            
-            let video_path = path.join(output_directory, 'video.mp4');
-            let thumb_path = path.join(output_directory, 'thumb.gif');
-            let meta_data = nft.attributes;
-            let video_buffer = await fs.readFile(video_path).catch(() => {
-                console.log('Error reading file', video_path);
-            });
+    //         let video_path = path.join(output_directory, 'video.mp4');
+    //         let thumb_path = path.join(output_directory, 'thumb.gif');
+    //         let meta_data = nft.attributes;
+    //         let video_buffer = await fs.readFile(video_path).catch(() => {
+    //             console.log('Error reading file', video_path);
+    //         });
 
-            let thumb_buffer = await fs.readFile(thumb_path).catch(() => {
-                console.log('Error reading file', thumb_path);
-            })
-            if(video_buffer && video_buffer instanceof Buffer && thumb_buffer && thumb_buffer instanceof Buffer) {
-                console.log(video_buffer);
+    //         let thumb_buffer = await fs.readFile(thumb_path).catch(() => {
+    //             console.log('Error reading file', thumb_path);
+    //         })
+    //         if(video_buffer && video_buffer instanceof Buffer && thumb_buffer && thumb_buffer instanceof Buffer) {
+    //             let ipfs = await this.ipfs.init().catch((err: any) => {
+    //                 console.log(err);
+    //             })
                 
-                let ipfs = await this.ipfs.init().catch((err: any) => {
-                    console.log(err);
-                })
-                
-                if(ipfs) {
-                    const video_result = await ipfs.add({
-                        path: '/file/video.mp4',
-                        content: new Uint8Array(video_buffer),
-                        pin: true
-                    })
-                    .catch((err : any) => {
-                        console.log('IPFS ERROR', err);
-                        // reject(err)
-                    })
+    //             if(ipfs) {
+    //                 const video_result = await ipfs.add({
+    //                     path: '/file/video.mp4',
+    //                     content: new Uint8Array(video_buffer),
+    //                     pin: true
+    //                 })
+    //                 .catch((err : any) => {
+    //                     console.log('IPFS ERROR', err);
+    //                     reject(err)
+    //                 })
                     
-                    //let thumbnailBuffer = await sharp(data).resize({ width: 500 }).toBuffer();
-                    const thumb_result = await ipfs.add({
-                        path: '/file/image.png',
-                        content: new Uint8Array(thumb_buffer),
-                        pin: true
-                    })
-                    .catch((err : any) => {
-                        console.log('IPFS THUMBNAIL ERROR', err);
-                        // reject(err)
-                    })
+    //                 //let thumbnailBuffer = await sharp(data).resize({ width: 500 }).toBuffer();
+    //                 const thumb_result = await ipfs.add({
+    //                     path: '/file/image.png',
+    //                     content: new Uint8Array(thumb_buffer),
+    //                     pin: true
+    //                 })
+    //                 .catch((err : any) => {
+    //                     console.log('IPFS THUMBNAIL ERROR', err);
+    //                     reject(err)
+    //                 })
 
-                    if(video_result && thumb_result) {
-                        console.log("FILE UPLOADED: ", video_result.cid.toString());
-                        console.log("THUMBNAIL UPLOADED: ", thumb_result.cid.toString());
+    //                 if(video_result && thumb_result) {
+    //                     console.log("FILE UPLOADED: ", video_result.cid.toString());
+    //                     console.log("THUMBNAIL UPLOADED: ", thumb_result.cid.toString());
 
-                        await this.ipfs.backupPin(video_result.cid.toString())
-                        await this.ipfs.backupPin(thumb_result.cid.toString())
+    //                     await this.ipfs.backupPin(video_result.cid.toString())
+    //                     await this.ipfs.backupPin(thumb_result.cid.toString())
 
-                        let immutable_data : any[] = [];
-                        immutable_data.push(this.to_ATTRIBUTE_MAP('name', `Monumintal #${number}`, 'string'));
-                        immutable_data.push(this.to_ATTRIBUTE_MAP('file', thumb_result.cid.toString(), 'string'));
-                        immutable_data.push(this.to_ATTRIBUTE_MAP('video', video_result.cid.toString(), 'string'));
+    //                     let immutable_data : any[] = [];
+    //                     meta_data['name'] =  `Monumintal DC #${number}`;
+    //                     meta_data['file'] = thumb_result.cid.toString();
+    //                     meta_data['video'] = video_result.cid.toString();
 
-                        for( let [key, value] of Object.entries(meta_data) ) {
-                            let attr_name = '';
-                            switch(key) {
-                                case 'background_color':
-                                    attr_name = 'background color';
-                                    break;
-                                case 'coin_material':
-                                    attr_name = 'material';
-                                    break;
-                                case 'coin_texture':
-                                    attr_name = 'momint';
-                                    break;
-                                case 'visualizer_color':
-                                    attr_name = 'visualizer color';
-                                    break;
-                                default:
-                                    attr_name = key;
-                                    break;
-                            }
+    //                     for( let [key, value] of Object.entries(meta_data) ) {
+    //                         immutable_data.push(this.to_ATTRIBUTE_MAP(key, value, 'string'));
+    //                     }
 
-                            immutable_data.push(this.to_ATTRIBUTE_MAP(attr_name, value, 'string'));
-                        }
-                        if(!meta_data.visualizer) {
-                            immutable_data.push(this.to_ATTRIBUTE_MAP('visualizer', 'none', 'string'));
-                        }
-                        if(!meta_data.visualizer_color) {
-                            immutable_data.push(this.to_ATTRIBUTE_MAP('visualizer', 'none', 'string'));
-                        }
-
-                        console.log(nft.index, immutable_data);
+    //                     console.log(nft.index, immutable_data);
                         
-                        let ASSET_DATA: any = {
-                            authorized_minter: user,
-                            collection_name: collection_name,
-                            schema_name: schema_name,
-                            encrypted: 0,
-                            edition_id: -1,
-                            royalties: [],
-                            immutable_data,
-                            mutable_data: [],
-                            tokens_to_back: []
-                        };
+    //                     let ASSET_DATA: any = {
+    //                         authorized_minter: user,
+    //                         collection_name: collection_name,
+    //                         schema_name: schema_name,
+    //                         encrypted: 0,
+    //                         edition_id: -1,
+    //                         royalties: [],
+    //                         immutable_data,
+    //                         mutable_data: [],
+    //                         tokens_to_back: []
+    //                     };
 
-                        console.log('MINT', ASSET_DATA);
+    //                     console.log('MINT', ASSET_DATA);
                         
 
-                        resolve(true);
+    //                     resolve(true);
 
-                        // this.contract.pushTransaction({
-                        //     account: 'wire.nft',
-                        //     name: 'mintasset',
-                        //     actor: user,
-                        //     data: ASSET_DATA,
-                        //     permission: 'owner'
-                        // }).then((data: any) => {
-                        //     // console.log('DATA', data);
-                        //     if(data && data.transaction_id) {
-                        //         let asset_id = data.processed.action_traces[0].inline_traces[0].inline_traces[0].act.data.asset_id
-                        //         ASSET_DATA.asset_id = asset_id;
-                        //         this.asset.mint(ASSET_DATA);
-                        //     }
-                        // }).catch((err) => {
+    //                     this.contract.pushTransaction({
+    //                         account: 'wire.nft',
+    //                         name: 'mintasset',
+    //                         actor: user,
+    //                         data: ASSET_DATA,
+    //                         permission: 'owner'
+    //                     }).then((data: any) => {
+    //                         // console.log('DATA', data);
+    //                         if(data && data.transaction_id) {
+    //                             let asset_id = data.processed.action_traces[0].inline_traces[0].inline_traces[0].act.data.asset_id
+    //                             ASSET_DATA.asset_id = asset_id;
+                                
+    //                             let storeData = {
+    //                                 token_id: asset_id,
+    //                                 meta_data: {
+    //                                     asset_id: asset_id,
+    //                                     schema_name: collection_name,
+    //                                     collection_name: collection_name,
+    //                                     encrypted: 0,
+    //                                     minter: user,
+    //                                     owner: user,
+    //                                     data: meta_data,
+    //                                     royalties: [],
+    //                                     mint_index: null,
+    //                                     editions_id: -1,
+    //                                     minted: new Date(),
+    //                                     forsaleminted: -new Date().getTime(),
+    //                                     forsalelisting: 0,
+    //                                 }
+    //                             }
+    //                             console.log(storeData);
+                                
+    //                             // this.fb.addNftStore(storeData);
 
-                        // })
-                        // for (let attr of this.meta_data){
-                        //     immutable_data.push(this.to_ATTRIBUTE_MAP(
-                        //         attr.name, 
-                        //         (this.encrypted  ?  (attr.name == 'name' ? attr.value  : CryptoJS.AES.encrypt(attr.name == 'file' ? ipfs : attr.value, this.encryptionKey).toString()) : attr.name == 'file' ? ipfs : attr.value), 
-                        //         attr.type
-                        //     ))
-                        // }
+    //                         }
+    //                     }).catch((err) => {
 
-                        // resolve({video_cid:video_result.cid.toString(),thumb_cid:thumb_result.cid.toString()}); 
-                    } else {
-                        console.log('No CID Results', nft.index);
-                        reject('No CID Results');
-                    }
-                } else {
-                    console.log('No IPFS');
-                    reject('No IPFS');
-                }
-            } else {
-                console.log('Files not found for', nft.index);
-                reject('Files not found for');
-            }
-        })    
-    }
+    //                     })
+    //                 } else {
+    //                     console.log('No CID Results', nft.index);
+    //                     reject('No CID Results');
+    //                 }
+    //             } else {
+    //                 console.log('No IPFS');
+    //                 reject('No IPFS');
+    //             }
+    //         } else {
+    //             console.log('Files not found for', nft.index);
+    //             reject('Files not found for');
+    //         }
+    //     })    
+    // }
 
     private genMap(reduced?: Attribute[], attributes?: AttributeSelection) {
         let target: Attribute | undefined;
@@ -772,7 +775,7 @@ export class Collection extends EventEmitter {
         let nfts: RenderNFT[] = [];
         for(let i = 0; i < amount; i++) {
             let nft = this.pullNFT();
-            if(nft && !this.pulled_indexes.includes(nft.index) && !this.minted_indexes.includes(nft.index)) {
+            if(nft && !this.pulled_indexes.includes(nft.index) && !this.minted_indexes.includes(nft.index) && !this.rendered_indexes.includes(nft.index)) {
                 this.pulled_indexes.push(nft.index);
                 nfts.push(nft);
             }
@@ -948,4 +951,8 @@ export interface RenderNFT {
 interface FileMove {
     source: string;
     destination: string;
+}
+
+interface ProccessedNFT {
+    index: number;
 }

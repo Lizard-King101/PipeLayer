@@ -1,8 +1,8 @@
 {
     "port": 3000,
-    "type": "mother",
+    "type": "child",
     "parent": "http://192.168.50.103:3000",
-    "child_name": "orion",
+    "child_name": "lizard",
     "database": {
         "host": "172.105.148.20",
         "database": "alacrity_price_history",
