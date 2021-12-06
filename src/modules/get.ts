@@ -35,11 +35,11 @@ export class Get {
     
             // res.send('ok');
 
-            console.log({
-                urlArr,
-                GET,
-                protocol
-            })
+            // console.log({
+            //     urlArr,
+            //     GET,
+            //     protocol
+            // })
 
             if(global.config.type == 'mother') {
                 let action = urlArr.shift();
