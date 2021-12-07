@@ -75,80 +75,94 @@ export class Main {
 
         if(global.config.type == 'mother') {
             
-
-            // socket.on('idle-workers', () => {
-            //     if(!this.collection) {
-            //         let collection = this.collection = new Collection();
-            //         fs.readJSON(path.join(global.paths.root, 'job.josn')).then((job: RenderRequest) => {
-            //             if(job.pending && job.pending.length) {
-            //                 job.index = job.index.concat(job.pending);
-            //                 job.pending = [];
-            //             }
-            //             collection.loadCollection(job.collection).then((coll) => {
-            //                 global.socket?.submitRenderRequest(job);
-            //             })
-            //         }).catch((err) => {
-            //             collection.loadCollection('monumintal').then((coll) => {
-            //                 let nfts: number[] = coll.pullNFTS(1600).map(n => n.index);
-            //                 global.socket?.submitRenderRequest({
-            //                     index: nfts,
-            //                     collection: coll.name,
-            //                     hash: ''
-            //                 })
-            //             })
-            //         })
-            //     } else {
-            //         global.socket?.emit('socket-idle-workers');
-            //     }
-            // })
-        } else {
-            new Collection().loadCollection('monumintal').then(async (coll) => {
-                let nfts: RenderNFT[] =[]
-                if(coll.pulled_indexes) {
-                    for(let index of coll.pulled_indexes) {
-                        let nft = coll.getNFT(index);
-                        if(nft) nfts.push(nft);
-                    }
-                } else {
-                    nfts = coll.pullNFTS(1600);
-                }
-                // let pulled_indexes = nfts.map(n => n.index);
-                let rendered_nfts: number[] = coll.rendered_indexes;
-                let new_renders: number[] = [];
-
-                await fs.readJSON(path.join(coll.collection_directory, 'new_rendered_indexes.json')).then((data) => {
-                    if(data && Array.isArray(data)) {
-                        new_renders = data;
-                    }
-                }).catch((err) => {
-                    console.log('no previous new renders');
-                });
-
-                // await fs.writeJSON(path.join(coll.collection_directory, 'pulled_indexes.json'), pulled_indexes).then(() => {
-                //     console.log('Saved pulled');
-                // }).catch((err) => {
-                //     console.log('Arror saving pulled');
-                // });
-
-                for(let nft of nfts) {
-                    console.log('RENDERING', nft);
-                    
-                    let rendered = await coll.renderNFT(nft).catch((err) => {
-                        console.log('Error rendering NFT', err);
+            socket.on('idle-workers', () => {
+                if(!this.collection) {
+                    let collection = this.collection = new Collection();
+                    fs.readJSON(path.join(global.paths.root, 'job.josn')).then((job: RenderRequest) => {
+                        if(job.pending && job.pending.length) {
+                            job.index = job.index.concat(job.pending);
+                            job.pending = [];
+                        }
+                        collection.loadCollection(job.collection).then((coll) => {
+                            global.socket?.submitRenderRequest(job);
+                        })
+                    }).catch((err) => {
+                        collection.loadCollection('monumintal').then((coll) => {
+                            let nfts: number[] = coll.pullNFTS(2200).map(n => n.index);
+                            global.socket?.submitRenderRequest({
+                                index: nfts,
+                                collection: coll.name,
+                                hash: ''
+                            })
+                        })
                     })
 
-                    if(rendered) {
-                        rendered_nfts.push(nft.index);
-                        new_renders.push(nft.index);
-                        await fs.writeJSON(path.join(coll.collection_directory, 'rendered_indexes.json'), rendered_nfts).catch((err) => {
-                            console.log('Error saving rendered_list');
-                        });
-                        await fs.writeJSON(path.join(coll.collection_directory, 'new_rendered_indexes.json'), new_renders).catch((err) => {
-                            console.log('Error saving new_rendered_list');
-                        });
-                    }
+                    // fs.readJSON(path.join(global.paths.root, 'indexes.json')).then((indexes: number[]) => {
+                        
+                    //     collection.loadCollection('monumintal').then((coll) => {
+                    //         global.socket?.submitRenderRequest({
+                    //             index: indexes,
+                    //             collection: coll.name,
+                    //             hash: ''
+                    //         });
+                    //     })
+                    // }).catch((err) => {
+                    //     console.log('Error getting indexes');
+                        
+                    // })
+                } else {
+                    global.socket?.emit('socket-idle-workers');
                 }
             })
+        } else {
+            // new Collection().loadCollection('monumintal').then(async (coll) => {
+            //     let nfts: RenderNFT[] =[]
+            //     if(coll.pulled_indexes) {
+            //         for(let index of coll.pulled_indexes) {
+            //             let nft = coll.getNFT(index);
+            //             if(nft) nfts.push(nft);
+            //         }
+            //     } else {
+            //         nfts = coll.pullNFTS(1600);
+            //     }
+            //     // let pulled_indexes = nfts.map(n => n.index);
+            //     let rendered_nfts: number[] = coll.rendered_indexes;
+            //     let new_renders: number[] = [];
+
+            //     await fs.readJSON(path.join(coll.collection_directory, 'new_rendered_indexes.json')).then((data) => {
+            //         if(data && Array.isArray(data)) {
+            //             new_renders = data;
+            //         }
+            //     }).catch((err) => {
+            //         console.log('no previous new renders');
+            //     });
+
+            //     // await fs.writeJSON(path.join(coll.collection_directory, 'pulled_indexes.json'), pulled_indexes).then(() => {
+            //     //     console.log('Saved pulled');
+            //     // }).catch((err) => {
+            //     //     console.log('Arror saving pulled');
+            //     // });
+
+            //     for(let nft of nfts) {
+            //         if(coll.rendered_indexes.includes(nft.index)) continue;
+            //         console.log('RENDERING', nft);
+                    
+            //         let rendered = await coll.renderNFT(nft).catch((err) => {
+            //             console.log('Error rendering NFT', err);
+            //         })
+
+            //         if(rendered) {
+            //             rendered_nfts.push(nft.index);
+            //             new_renders.push(nft.index);
+            //             await fs.writeJSON(path.join(coll.collection_directory, 'rendered_indexes.json'), rendered_nfts).catch((err) => {
+            //                 console.log('Error saving rendered_list');
+            //             });
+            //             await fs.writeJSON(path.join(coll.collection_directory, 'new_rendered_indexes.json'), new_renders).catch((err) => {
+            //                 console.log('Error saving new_rendered_list');
+            //             });
+            //         }
+            //     }
+            // })
         }
 
 

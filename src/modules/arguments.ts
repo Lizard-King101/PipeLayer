@@ -102,7 +102,10 @@ export class Arguments {
                 case 'd':
                     console.log('Enable Development Mode');
                     global.config.type = 'child';
-                    global.config.port+=1;
+                    if(value && typeof value == 'number') {
+                        global.config.child_name += '_' + value.toString()
+                        global.config.port+=value;
+                    }
                     break;
                 default:
                     console.log('No options for', key);
