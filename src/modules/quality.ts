@@ -3,7 +3,7 @@ import fs from 'fs-extra';
 import path from 'path';
 import { ungzip } from 'node-gzip';
 import parse from 'xml-parser';
-var asciichart = require ('asciichart')
+import * as asciichart from 'asciichart';
 
 export class QualityControl {
     constructor() {
@@ -65,7 +65,7 @@ export class QualityControl {
                         }
     
                         let smol_graph: number[] = [];
-                        for(let i = 0; i < graph.length / 4; i++) {
+                        for(let i = 0; i < Math.floor(graph.length / 4); i++) {
                             let offset = Math.floor(i * 4);
                             smol_graph.push(graph[offset]);
                         }
@@ -74,7 +74,14 @@ export class QualityControl {
     
                         let mapped_max = max - min;
                         let quality_percent = 100 - (quality * 100 / mapped_max);
-                        console.log(asciichart.plot(smol_graph));
+
+                        try {
+                            let graph_str = asciichart.plot(smol_graph)
+                            console.log(graph_str);
+                        } catch(err) {
+                            console.log('Graph print Error', err);
+                        }
+
                         console.log(`Quality: ${quality_percent.toFixed(4)}`);
                         
                         resolve(quality_percent);
