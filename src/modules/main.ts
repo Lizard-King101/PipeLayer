@@ -16,6 +16,7 @@ import { Collection, RenderNFT } from './collection/collection';
 import { RenderRequest, SocketModule } from './socket';
 import { myIPFS } from './ipfs';
 import { isNegative } from 'eosjs/dist/eosjs-numeric';
+import { QualityControl } from './quality';
 
 declare global {
     namespace NodeJS {
@@ -71,10 +72,52 @@ export class Main {
         //     console.log('ERROR', err);
         // });
 
+        let collection = this.collection = new Collection();
+        collection.loadCollection('monumintal').then((coll) => {
+            let quality = new QualityControl();
+
+            fs.readdir(path.join(coll.collection_directory, 'output')).then(async (items) => {
+                console.log(items);
+                // let directory = path.join(coll.collection_directory, 'output', '_pet');
+                
+                // await quality.validateQuality(directory);
+                for(let item of items) {
+                    let directory = path.join(coll.collection_directory, 'output', item);
+                
+                    await quality.validateQuality(directory);
+                }
+            }).catch((err) => {
+                console.log('Error reading output directory');
+                
+            })
+        })
+
         let socket = global.socket = new SocketModule(this.httpServer);
 
         if(global.config.type == 'mother') {
             
+            // socket.on('idle-workers', () => {
+            //     if(!this.collection) {
+            //         let collection = this.collection = new Collection();
+            //         fs.readJSON(path.join(global.paths.root, 'job.josn')).then((job: RenderRequest) => {
+            //             if(job.pending && job.pending.length) {
+            //                 job.index = job.index.concat(job.pending);
+            //                 job.pending = [];
+            //             }
+            //             collection.loadCollection(job.collection).then((coll) => {
+            //                 global.socket?.submitRenderRequest(job);
+            //             })
+            //         }).catch((err) => {
+            //             collection.loadCollection('monumintal').then((coll) => {
+            //                 let nfts: number[] = coll.pullNFTS(2200).map(n => n.index);
+            //                 global.socket?.submitRenderRequest({
+            //                     index: nfts,
+            //                     collection: coll.name,
+            //                     hash: ''
+            //                 })
+            //             })
+            //         })
+
             socket.on('idle-workers', () => {
                 if(!this.collection) {
                     let collection = this.collection = new Collection();
@@ -96,20 +139,6 @@ export class Main {
                             })
                         })
                     })
-
-                    // fs.readJSON(path.join(global.paths.root, 'indexes.json')).then((indexes: number[]) => {
-                        
-                    //     collection.loadCollection('monumintal').then((coll) => {
-                    //         global.socket?.submitRenderRequest({
-                    //             index: indexes,
-                    //             collection: coll.name,
-                    //             hash: ''
-                    //         });
-                    //     })
-                    // }).catch((err) => {
-                    //     console.log('Error getting indexes');
-                        
-                    // })
                 } else {
                     global.socket?.emit('socket-idle-workers');
                 }
@@ -123,9 +152,10 @@ export class Main {
             //             if(nft) nfts.push(nft);
             //         }
             //     } else {
-            //         nfts = coll.pullNFTS(1600);
             //     }
-            //     // let pulled_indexes = nfts.map(n => n.index);
+            //     nfts = coll.pullNFTS(2000);
+
+            //     let pulled_indexes = nfts.map(n => n.index);
             //     let rendered_nfts: number[] = coll.rendered_indexes;
             //     let new_renders: number[] = [];
 
@@ -172,10 +202,4 @@ export class Main {
             console.log('[MAIN] Server listening on port:', port);
         })
     }
-
-    processArgs() {
-
-    }
-
-    
 }

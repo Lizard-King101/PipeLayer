@@ -8,6 +8,7 @@ import { EventEmitter } from "stream";
 import { RenderStatus } from "../socket";
 import { myIPFS } from "../ipfs";
 import { Contract } from "../contract";
+import { QualityControl } from "../quality";
 // import { Asset } from "../asset";
 
 let nft_index = 0;
@@ -36,6 +37,7 @@ export class Collection extends EventEmitter {
 
     ipfs: myIPFS;
     contract: Contract;
+    quality: QualityControl;
     // asset: Asset;
 
     constructor(options?: CollectionOptions) {
@@ -43,6 +45,7 @@ export class Collection extends EventEmitter {
         nft_index = 0;
         this.ipfs = global.myIpfs;
         this.contract = new Contract();
+        this.quality = new QualityControl();
         // this.asset = new Asset();
 
         if(options) {
@@ -350,7 +353,24 @@ export class Collection extends EventEmitter {
             this.emit('status', {
                 job: job,
                 status: 'Transpile Complete'
-            } as RenderStatus)
+            } as RenderStatus);
+
+            let quality = await this.quality.validateQuality(path.join(this.collection_directory, nft.index.toString())).catch((err) => {
+                console.log(err);
+            });
+
+            if(!quality || quality <= 20) {
+                if(quality != undefined) {
+                    console.log('Quality bellow minimum allowable value');
+                    
+                    fs.unlink(path.join(this.collection_directory, nft.index.toString())).catch((err) => {
+                        console.log('Error deleting glitched render', err);
+                    });
+                }
+                
+                reject();
+                return;
+            }
 
             let end = new Date().getTime();
             console.log(`Rendering Took ${this.msToTime(end - start)} long`);
