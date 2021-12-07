@@ -12,74 +12,80 @@ export class QualityControl {
 
     validateQuality(directory: string): Promise<number> {
         return new Promise(async (resolve, reject) => {
-            await this.generateReport(directory);
-            let data = await this.openReport(directory).catch((err) => {
-                console.log(err);
+            let report = await this.generateReport(directory).catch((err) => {
+                reject(err);
+                return;
             });
 
-            if(data) {
-                let json = await this.readReport(data).catch((err) => {
+            if(report) {
+                let data = await this.openReport(directory).catch((err) => {
                     console.log(err);
                 });
-
-                if(json) {
-                    fs.writeJSON(path.join(directory, 'report.json'), json).catch((err) => {
-                        console.log('Error saving report.json');
+    
+                if(data) {
+                    let json = await this.readReport(data).catch((err) => {
+                        console.log(err);
                     });
-
-                    let data: { [key:string]: number } = {};
-                    let graph: number[] = [];
-                    let quality = 0;
-
-                    for(let child of json.root.children) {
-                        if(child.name == 'frames' && child.children.length) {
-                            let last_frame: { [key:string]: number; } | undefined;
-                            
-
-                            for(let frame of child.children) {
-                                let values: { [key:string]: number; } = {}
-                                let time_stamp = frame.attributes.pkt_pts_time;
-
-                                for(let tag of frame.children) {
-                                    if(tag.name == 'tag') {
-                                        values[tag.attributes.key] = parseFloat(tag.attributes.value);
+    
+                    if(json) {
+                        fs.writeJSON(path.join(directory, 'report.json'), json).catch((err) => {
+                            console.log('Error saving report.json');
+                        });
+    
+                        let data: { [key:string]: number } = {};
+                        let graph: number[] = [];
+                        let quality = 0;
+    
+                        for(let child of json.root.children) {
+                            if(child.name == 'frames' && child.children.length) {
+                                let last_frame: { [key:string]: number; } | undefined;
+                                
+    
+                                for(let frame of child.children) {
+                                    let values: { [key:string]: number; } = {}
+                                    let time_stamp = frame.attributes.pkt_pts_time;
+    
+                                    for(let tag of frame.children) {
+                                        if(tag.name == 'tag') {
+                                            values[tag.attributes.key] = parseFloat(tag.attributes.value);
+                                        }
                                     }
+    
+                                    if(last_frame) {
+                                        let dif = Math.abs(last_frame['lavfi.signalstats.YDIF'] - values['lavfi.signalstats.YDIF']);
+                                        if(dif > quality) quality = dif;
+                                    }
+    
+                                    // console.log(time_stamp, values);
+                                    last_frame = values;
+                                    data[time_stamp] = values['lavfi.signalstats.YDIF'];
+                                    if(values['lavfi.signalstats.YDIF'] != 0) graph.push(values['lavfi.signalstats.YDIF']);
                                 }
-
-                                if(last_frame) {
-                                    let dif = Math.abs(last_frame['lavfi.signalstats.YDIF'] - values['lavfi.signalstats.YDIF']);
-                                    if(dif > quality) quality = dif;
-                                }
-
-                                // console.log(time_stamp, values);
-                                last_frame = values;
-                                data[time_stamp] = values['lavfi.signalstats.YDIF'];
-                                if(values['lavfi.signalstats.YDIF'] != 0) graph.push(values['lavfi.signalstats.YDIF']);
                             }
                         }
+    
+                        let smol_graph: number[] = [];
+                        for(let i = 0; i < graph.length / 4; i++) {
+                            let offset = Math.floor(i * 4);
+                            smol_graph.push(graph[offset]);
+                        }
+                        let min = Math.min(...graph);
+                        let max = Math.max(...graph);
+    
+                        let mapped_max = max - min;
+                        let quality_percent = 100 - (quality * 100 / mapped_max);
+                        console.log(asciichart.plot(smol_graph));
+                        console.log(`Quality: ${quality_percent.toFixed(4)}`);
+                        
+                        resolve(quality_percent);
+                        // await this.delay(3000);
+                    } else {
+                        reject('Json error');
                     }
-
-                    let smol_graph: number[] = [];
-                    for(let i = 0; i < graph.length / 4; i++) {
-                        let offset = Math.floor(i * 4);
-                        smol_graph.push(graph[offset]);
-                    }
-                    let min = Math.min(...graph);
-                    let max = Math.max(...graph);
-
-                    let mapped_max = max - min;
-                    let quality_percent = 100 - (quality * 100 / mapped_max);
-                    console.log(asciichart.plot(smol_graph));
-                    console.log(`Quality: ${quality_percent.toFixed(4)}`);
-                    
-                    resolve(quality_percent);
-                    // await this.delay(3000);
                 } else {
-                    reject('Json error');
+                    console.log('NO DATA');
+                    reject('no data found');
                 }
-            } else {
-                console.log('NO DATA');
-                reject('no data found');
             }
         })
     }

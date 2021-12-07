@@ -72,25 +72,25 @@ export class Main {
         //     console.log('ERROR', err);
         // });
 
-        let collection = this.collection = new Collection();
-        collection.loadCollection('monumintal').then((coll) => {
-            let quality = new QualityControl();
+        // let collection = this.collection = new Collection();
+        // collection.loadCollection('monumintal').then((coll) => {
+        //     let quality = new QualityControl();
 
-            fs.readdir(path.join(coll.collection_directory, 'output')).then(async (items) => {
-                console.log(items);
-                // let directory = path.join(coll.collection_directory, 'output', '_pet');
+        //     fs.readdir(path.join(coll.collection_directory, 'output')).then(async (items) => {
+        //         console.log(items);
+        //         // let directory = path.join(coll.collection_directory, 'output', '_pet');
                 
-                // await quality.validateQuality(directory);
-                for(let item of items) {
-                    let directory = path.join(coll.collection_directory, 'output', item);
+        //         // await quality.validateQuality(directory);
+        //         for(let item of items) {
+        //             let directory = path.join(coll.collection_directory, 'output', item);
                 
-                    await quality.validateQuality(directory);
-                }
-            }).catch((err) => {
-                console.log('Error reading output directory');
+        //             await quality.validateQuality(directory);
+        //         }
+        //     }).catch((err) => {
+        //         console.log('Error reading output directory');
                 
-            })
-        })
+        //     })
+        // })
 
         let socket = global.socket = new SocketModule(this.httpServer);
 
