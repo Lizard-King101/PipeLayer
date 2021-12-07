@@ -355,7 +355,7 @@ export class Collection extends EventEmitter {
                 status: 'Transpile Complete'
             } as RenderStatus);
 
-            let quality = await this.quality.validateQuality(path.join(this.collection_directory, nft.index.toString())).catch((err) => {
+            let quality = await this.quality.validateQuality(path.join(this.collection_directory, 'output', nft.index.toString())).catch((err) => {
                 console.log(err);
             });
 
@@ -363,7 +363,7 @@ export class Collection extends EventEmitter {
                 if(quality != undefined) {
                     console.log('Quality bellow minimum allowable value');
                     
-                    fs.unlink(path.join(this.collection_directory, nft.index.toString())).catch((err) => {
+                    fs.unlink(path.join(this.collection_directory, 'output',nft.index.toString())).catch((err) => {
                         console.log('Error deleting glitched render', err);
                     });
                 }
