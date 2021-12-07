@@ -121,8 +121,11 @@ export class SocketModule extends EventEmitter{
                         console.log(`${name} Disconnected`);
                         if(child.current_job) {
                             let request = this.render_requests[child.current_job.collection];
-                            if(request && request.pending!.includes(child.current_job.index)) {
-                                request.index.push()
+                            if(request && request.pending && request.pending.includes(child.current_job.index)) {
+                                console.log('Replace', child.current_job.index, 'into list');
+                                
+                                request.index.push(child.current_job.index);
+                                request.pending.splice(request.pending.indexOf(child.current_job.index), 1);
                             }
                         }
 
@@ -196,8 +199,10 @@ export class SocketModule extends EventEmitter{
                     if(job) {
                         let {collection, index} = job;
                         let request = this.render_requests[collection];
-                        if(child.current_job && request.pending!.includes(child.current_job.index)) {
+                        if(child.current_job && request.pending && request.pending.includes(child.current_job.index)) {
+                            console.log('Push ', child.current_job.index, 'Back into list');
                             request.index.push(child.current_job.index);
+                            request.pending.splice(request.pending.indexOf(child.current_job.index), 1);
                             delete child.current_job;
                         }
                     }

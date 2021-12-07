@@ -18,16 +18,20 @@ export class QualityControl {
             });
 
             if(report) {
-                let data = await this.openReport(directory).catch((err) => {
+                let report_data = await this.openReport(directory).catch((err) => {
                     console.log(err);
                 });
     
-                if(data) {
-                    let json = await this.readReport(data).catch((err) => {
+                if(report_data) {
+                    // console.log('DATA', data);
+
+                    let json = await this.readReport(report_data).catch((err) => {
                         console.log(err);
                     });
     
                     if(json) {
+                        // console.log('JSON', json);
+
                         fs.writeJSON(path.join(directory, 'report.json'), json).catch((err) => {
                             console.log('Error saving report.json');
                         });
@@ -40,30 +44,34 @@ export class QualityControl {
                             if(child.name == 'frames' && child.children.length) {
                                 let last_frame: { [key:string]: number; } | undefined;
                                 
-    
                                 for(let frame of child.children) {
-                                    let values: { [key:string]: number; } = {}
-                                    let time_stamp = frame.attributes.pkt_pts_time;
-    
-                                    for(let tag of frame.children) {
-                                        if(tag.name == 'tag') {
-                                            values[tag.attributes.key] = parseFloat(tag.attributes.value);
+                                    if(frame.attributes.media_type == "video") {
+                                        let values: { [key:string]: number; } = {}
+                                        let time_stamp = frame.attributes.pkt_pts_time;
+        
+                                        for(let tag of frame.children) {
+                                            if(tag.name == 'tag') {
+                                                values[tag.attributes.key] = parseFloat(tag.attributes.value);
+                                            }
                                         }
+        
+                                        if(last_frame) {
+                                            let dif = Math.abs(last_frame['lavfi.signalstats.YDIF'] - values['lavfi.signalstats.YDIF']);
+                                            if(dif > quality) quality = dif;
+                                        }
+        
+                                        // console.log(time_stamp, values);
+                                        last_frame = values;
+                                        data[time_stamp] = values['lavfi.signalstats.YDIF'];
+                                        if(values['lavfi.signalstats.YDIF'] != 0) graph.push(values['lavfi.signalstats.YDIF']);
                                     }
-    
-                                    if(last_frame) {
-                                        let dif = Math.abs(last_frame['lavfi.signalstats.YDIF'] - values['lavfi.signalstats.YDIF']);
-                                        if(dif > quality) quality = dif;
-                                    }
-    
-                                    // console.log(time_stamp, values);
-                                    last_frame = values;
-                                    data[time_stamp] = values['lavfi.signalstats.YDIF'];
-                                    if(values['lavfi.signalstats.YDIF'] != 0) graph.push(values['lavfi.signalstats.YDIF']);
                                 }
                             }
                         }
     
+                        console.log(data, graph);
+                        
+
                         let smol_graph: number[] = [];
                         for(let i = 0; i < Math.floor(graph.length / 4); i++) {
                             let offset = Math.floor(i * 4);
