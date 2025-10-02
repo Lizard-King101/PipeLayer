@@ -4,10 +4,10 @@
     "parent": "http://127.0.0.1:3000",
     "child_name": "moby_child",
     "database": {
-        "host": "172.105.148.20",
-        "database": "alacrity_price_history",
-        "user": "alacrity_devin",
-        "password": "Devin2021!@"
+        "host": "",
+        "database": "",
+        "user": "",
+        "password": ""
     },
     "API_ENDPOINT": "https://hyperwire.siliconswamp.info",
     "AIRWIRE_ACTIVE_PUBLIC" : "EOS7wCXmfVuQdZkx4JHbcfc16RLKrHi2ELqUtkje73bVg98N8Yavi",
